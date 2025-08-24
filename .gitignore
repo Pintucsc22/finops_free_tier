@@ -1,0 +1,18 @@
+# Virtual environment
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Database
+finops.db
+
+# System files
+.DS_Store
+*.log
+
+# IDE/editor files
+.vscode/
+.idea/
+

@@ -1,0 +1,108 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "FinOps Free Tier Tracker",
+    "timezone": "browser",
+    "panels": [
+      {
+        "title": "Daily AWS Cost (USD)",
+        "type": "timeseries",
+        "datasource": "frser-sqlite-datasource",
+        "targets": [
+          {
+            "rawSql": "SELECT strftime('%Y-%m-%dT00:00:00Z', usage_date) AS \"time\", SUM(cost) AS \"value\" FROM daily_usage GROUP BY usage_date ORDER BY usage_date;",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": { "unit": "currencyUSD" }
+        }
+      },
+      {
+        "title": "Top Services by Cost",
+        "type": "barchart",
+        "datasource": "frser-sqlite-datasource",
+        "targets": [
+          {
+            "rawSql": "SELECT s.name AS metric, SUM(d.cost) AS value FROM daily_usage d JOIN services s ON d.service_id = s.service_id GROUP BY s.name ORDER BY value DESC LIMIT 10;",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": { "unit": "currencyUSD" }
+        }
+      },
+      {
+        "title": "Cumulative Cost (MTD)",
+        "type": "timeseries",
+        "datasource": "frser-sqlite-datasource",
+        "targets": [
+          {
+            "rawSql": "SELECT t.\"time\", SUM(t.day_cost) OVER (ORDER BY t.\"time\") AS value FROM (SELECT strftime('%Y-%m-%dT00:00:00Z', usage_date) AS \"time\", SUM(cost) AS day_cost FROM daily_usage GROUP BY usage_date) t ORDER BY t.\"time\";",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": { "unit": "currencyUSD" }
+        }
+      },
+      {
+        "title": "Usage vs Cost",
+        "type": "timeseries",
+        "datasource": "frser-sqlite-datasource",
+        "targets": [
+          {
+            "rawSql": "SELECT strftime('%Y-%m-%dT00:00:00Z', usage_date) AS \"time\", SUM(usage) AS usage, SUM(cost) AS cost FROM daily_usage GROUP BY usage_date ORDER BY usage_date;",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "overrides": [
+            { "matcher": { "id": "byName", "options": "cost" }, "properties": [{ "id": "unit", "value": "currencyUSD" }, { "id": "axis", "value": "left" }] },
+            { "matcher": { "id": "byName", "options": "usage" }, "properties": [{ "id": "unit", "value": "short" }, { "id": "axis", "value": "right" }] }
+          ]
+        }
+      },
+      {
+        "title": "This Month Total Cost",
+        "type": "stat",
+        "datasource": "frser-sqlite-datasource",
+        "targets": [
+          {
+            "rawSql": "SELECT SUM(cost) AS value FROM daily_usage WHERE usage_date >= date('now','start of month') AND usage_date < date('now','start of month','+1 month');",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "value": 0, "color": "green" },
+                { "value": 12, "color": "orange" },
+                { "value": 15, "color": "red" }
+              ]
+            }
+          }
+        },
+        "alert": {
+          "conditions": [
+            { "evaluator": { "params": [15], "type": "gt" }, "operator": { "type": "and" }, "query": { "params": ["A"] }, "reducer": { "params": [], "type": "last" }, "type": "query" }
+          ],
+          "executionErrorState": "alerting",
+          "for": "5m",
+          "frequency": "1h",
+          "handler": 1,
+          "name": "MTD Cost Alert",
+          "noDataState": "no_data",
+          "notifications": []
+        }
+      }
+    ],
+    "schemaVersion": 36,
+    "version": 1
+  },
+  "overwrite": true
+}
+

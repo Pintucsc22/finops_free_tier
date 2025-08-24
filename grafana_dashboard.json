@@ -1,0 +1,84 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "FinOps Free Tier \u2013 Cost & Alerts",
+    "timezone": "browser",
+    "panels": [
+      {
+        "type": "table",
+        "title": "Cost by Service (MTD)",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 10
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "FINOPS_SQLITE"
+        },
+        "options": {
+          "showHeader": true
+        },
+        "targets": [
+          {
+            "format": "table",
+            "rawSql": "SELECT s.name AS service, p.name AS provider, SUM(d.cost) AS cost_mtd, MAX(d.currency) AS currency\nFROM daily_usage d\nJOIN providers p ON p.provider_id=d.provider_id\nJOIN services s ON s.service_id=d.service_id\nWHERE d.usage_date >= date('now','start of month')\nGROUP BY s.name, p.name\nORDER BY cost_mtd DESC"
+          }
+        ]
+      },
+      {
+        "type": "timeseries",
+        "title": "Total Cost (Daily)",
+        "gridPos": {
+          "x": 12,
+          "y": 0,
+          "w": 12,
+          "h": 10
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "FINOPS_SQLITE"
+        },
+        "targets": [
+          {
+            "format": "time_series",
+            "rawSql": "SELECT datetime(d.usage_date) AS time, SUM(d.cost) AS value\nFROM daily_usage d\nGROUP BY d.usage_date\nORDER BY d.usage_date"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Alerts (Recent)",
+        "gridPos": {
+          "x": 0,
+          "y": 10,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "FINOPS_SQLITE"
+        },
+        "targets": [
+          {
+            "format": "table",
+            "rawSql": "SELECT a.alert_date, p.name AS provider, s.name AS service, a.rule_id, a.severity, a.message\nFROM alerts a\nJOIN providers p ON p.provider_id=a.provider_id\nJOIN services s ON s.service_id=a.service_id\nWHERE a.alert_date >= date('now','-30 day')\nORDER BY a.alert_date DESC"
+          }
+        ]
+      }
+    ],
+    "schemaVersion": 39,
+    "version": 1
+  },
+  "overwrite": false,
+  "inputs": [
+    {
+      "name": "DS_FINOPS_SQLITE",
+      "label": "FinOps SQLite",
+      "type": "datasource",
+      "pluginId": "frser-sqlite-datasource",
+      "value": "FinOps SQLite"
+    }
+  ]
+}
